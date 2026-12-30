@@ -3,6 +3,32 @@
   <img src="name-light.gif" width="100%" alt="Sathvik Parangi, emerging from noise like an image from a diffusion model" />
 </picture>
 
+I train models, then try to find out where they break. Mostly diffusion world models, LLM security and brain signals, and I'm looking for an AI/ML internship.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="activity-dark.svg" />
+    <img src="activity-light.svg" width="410" alt="Contributions, commits, merged pull requests and streak" />
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="languages-dark.svg" />
+    <img src="languages-light.svg" width="410" alt="Code by language" />
+  </picture>
+</p>
+
+## Skills
+
+| Area | What I use |
+|---|---|
+| **Deep learning** | PyTorch, diffusion models, transformers, CNNs |
+| **Evaluation** | Held-out tests, ablations, significance testing, custom metrics |
+| **AI security** | Prompt injection, agent defences, YARA rules |
+| **Data** | NumPy, SciPy, scikit-learn, EEG signal processing |
+| **Web** | Flask, Streamlit, three.js |
+| **Tools** | Git, Docker, SQLite, PostgreSQL, Ollama |
+
+## Projects
+
 ### [Neural Maze](https://github.com/sathvikparangi907-web/neural-maze)
 
 A 10.6M-parameter diffusion model that learns to be a first-person game, frame by frame. Over 500 frames on its own output, **89% of frames look like a real view, but only 12% show the right place.** PSNR and LPIPS could not separate it from a plain U-Net, so I built two metrics that split "looks real" from "is correct".
