@@ -1,30 +1,24 @@
-<p align="center"><img src="banner.svg" width="100%" alt="Neural everything: world models, LLM security and brain-computer interfaces" /></p>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="name-dark.gif" />
+  <img src="name-light.gif" width="100%" alt="Sathvik Parangi, emerging from noise like an image from a diffusion model" />
+</picture>
 
-<h3 align="center">⚡ Next-gen intelligence. Zero-trust AI. Straight from the latent space. ⚡</h3>
+### [Neural Maze](https://github.com/sathvikparangi907-web/neural-maze)
 
-<p align="center">
-  <img src="https://img.shields.io/badge/PyTorch-070716?style=for-the-badge&logo=pytorch&logoColor=ff2bd6" alt="PyTorch" />
-  <img src="https://img.shields.io/badge/Python-070716?style=for-the-badge&logo=python&logoColor=00f0ff" alt="Python" />
-  <img src="https://img.shields.io/badge/three.js-070716?style=for-the-badge&logo=threedotjs&logoColor=a855f7" alt="three.js" />
-  <img src="https://img.shields.io/badge/Flask-070716?style=for-the-badge&logo=flask&logoColor=00f0ff" alt="Flask" />
-  <img src="https://img.shields.io/badge/Docker-070716?style=for-the-badge&logo=docker&logoColor=ff2bd6" alt="Docker" />
-</p>
+A 10.6M-parameter diffusion model that learns to be a first-person game, frame by frame. Over 500 frames on its own output, **89% of frames look like a real view, but only 12% show the right place.** PSNR and LPIPS could not separate it from a plain U-Net, so I built two metrics that split "looks real" from "is correct".
 
-## 🚀 The Arsenal
+### [InboxHeist](https://github.com/sathvikparangi907-web/inboxheist)
 
-### 🌀 [Neural Maze](https://github.com/sathvikparangi907-web/neural-maze)
-**The game engine is a hallucination.** A diffusion-powered world model that dreams up a first-person maze, frame by frame, from nothing but memory and a key press.
+Prompt injection against an email agent, with an attacker that rewrites itself when it fails. Plain policy rules **halved successful attacks (30/40 to 15/40 runs, 8 held-out attacks)** at no cost to normal tasks. None of the defences stopped adaptive attacks that make the agent mislead its user: 10/10 got through every time.
 
-### 🕵️ [InboxHeist](https://github.com/sathvikparangi907-web/inboxheist)
-**One email. One hijacked AI agent.** An adversarial red-teaming arena where self-rewriting prompt injections go to war with layered AI defences.
+### [Neural Decoder](https://github.com/sathvikparangi907-web/neural-decoder-eeg-motor-imagery)
 
-### 🧠 [Neural Decoder](https://github.com/sathvikparangi907-web/neural-decoder-eeg-motor-imagery)
-**Mind-reading, minus the calibration.** An ultra-lightweight CNN-transformer that decodes imagined movement from raw brainwaves, on people it has never met. [Enter the 3D experience →](https://sathvikparangi907-web.github.io/neural-decoder-eeg-motor-imagery/)
+Decoding imagined movement from the EEG of people the model has never seen. **3,924 parameters reach 53.6% on four classes, a tie with EEGNet**, and a version five times larger does no better. The gap between people is not a capacity problem. Team project, with a [3D walkthrough](https://sathvikparangi907-web.github.io/neural-decoder-eeg-motor-imagery/).
 
-### 🌉 [Skill Gap Analyzer](https://github.com/sathvikparangi907-web/skill-gap-analyzer)
-**Your career, rendered in real-time 3D.** An immersive skill-intelligence platform that turns the road to your dream job into a bridge you build yourself.
+### [Skill Gap Analyzer](https://github.com/sathvikparangi907-web/skill-gap-analyzer)
 
-### 🍯 [Mirraura](https://github.com/Kirthan-Choudhary-A/Mirraura) <sub>open-source contributor</sub>
-**Malware checks in. It doesn't check out.** A zero-trust shadow honeypot that detonates suspicious files in isolation and exposes what they really do.
+The distance to a job, drawn as a suspension bridge in three.js. Skills you have become road, missing ones stay open, and each gap leads to a course. No account needed.
 
-<p align="center"><b>🔮 The future isn't predicted. It's sampled. 🔮</b></p>
+### [Mirraura](https://github.com/Kirthan-Choudhary-A/Mirraura)
+
+A honeypot that runs untrusted files in an isolated container and explains its verdict. Merged: [similarity triage](https://github.com/Kirthan-Choudhary-A/Mirraura/pull/7), [a reviewed sample corpus](https://github.com/Kirthan-Choudhary-A/Mirraura/pull/8), [YARA rules](https://github.com/Kirthan-Choudhary-A/Mirraura/pull/9) and [verdict explanations](https://github.com/Kirthan-Choudhary-A/Mirraura/pull/10).
