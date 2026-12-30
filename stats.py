@@ -1,7 +1,10 @@
 """Draws the stats cards on the profile. GitHub Actions runs it every day; needs GITHUB_TOKEN."""
 import json, os, urllib.request
 
+import maze
+
 USER = "sathvikparangi907-web"
+LEVELS = ["NONE", "FIRST_QUARTILE", "SECOND_QUARTILE", "THIRD_QUARTILE", "FOURTH_QUARTILE"]
 SKIP = {"HTML", "CSS", "Shell", "PowerShell"}  # mostly generated pages and small scripts
 THEMES = {
     "dark": dict(bg="#0d1117", line="#30363d", text="#f0f6fc", dim="#9198a1", hot="#f2cc3d", track="#2a2d1f"),
@@ -9,7 +12,7 @@ THEMES = {
 }
 QUERY = """query($u:String!){user(login:$u){
  pullRequests(states:MERGED){totalCount}
- contributionsCollection{totalCommitContributions contributionCalendar{totalContributions weeks{contributionDays{date contributionCount}}}}
+ contributionsCollection{totalCommitContributions contributionCalendar{totalContributions weeks{contributionDays{date weekday contributionCount contributionLevel}}}}
  repositories(first:100,ownerAffiliations:OWNER,isFork:false,privacy:PUBLIC){nodes{languages(first:20){edges{size node{name color}}}}}}}"""
 
 
@@ -87,8 +90,9 @@ def main():
                 sizes[n["name"]] = (sizes.get(n["name"], (0,))[0] + e["size"], n["color"] or "#888888")
     langs = [(n, size, colour) for n, (size, colour) in sorted(sizes.items(), key=lambda kv: -kv[1][0])[:6]]
     print(s, langs)
+    weeks = [[(d["date"], d["weekday"], LEVELS.index(d["contributionLevel"])) for d in w["contributionDays"]] for w in c["contributionCalendar"]["weeks"]]
     for name, t in THEMES.items():
-        for kind, svg in (("activity", activity(t, s)), ("languages", languages(t, langs))):
+        for kind, svg in (("activity", activity(t, s)), ("languages", languages(t, langs)), ("maze", maze.draw(name, weeks))):
             with open(f"{kind}-{name}.svg", "w", encoding="utf-8", newline="\n") as f:
                 f.write(svg)
 
