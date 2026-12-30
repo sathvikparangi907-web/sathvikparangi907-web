@@ -3,7 +3,11 @@
   <img src="name-light.gif" width="100%" alt="Sathvik Parangi, emerging from noise like an image from a diffusion model" />
 </picture>
 
-I train models, then try to find out where they break. Mostly diffusion world models, LLM security and brain signals, and I'm looking for an AI/ML internship.
+### AI engineer in the making: generative world models, agentic AI security and brain-computer interfaces
+
+I build AI end to end, from raw data and training loops to the full-stack app people click on. Then I stress-test it to find out where it breaks.
+
+Right now I'm teaching a diffusion model to be a video game. Open to AI/ML internships and research collaborations.
 
 <p align="center">
   <picture>
