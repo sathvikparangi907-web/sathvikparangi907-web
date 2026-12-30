@@ -16,35 +16,61 @@ I train models, then try to find out where they break. Mostly diffusion world mo
   </picture>
 </p>
 
-## Skills
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="maze-dark.svg" />
+  <img src="maze-light.svg" width="100%" alt="Contribution calendar as a maze, with a runner eating every active day" />
+</picture>
 
-| Area | What I use |
-|---|---|
-| **Deep learning** | PyTorch, diffusion models, transformers, CNNs |
-| **Evaluation** | Held-out tests, ablations, significance testing, custom metrics |
-| **AI security** | Prompt injection, agent defences, YARA rules |
-| **Data** | NumPy, SciPy, scikit-learn, EEG signal processing |
-| **Web** | Flask, Streamlit, three.js |
-| **Tools** | Git, Docker, SQLite, PostgreSQL, Ollama |
+## Tech stack
+
+<table>
+<tr><td><b>Languages</b></td><td>
+  <img src="https://img.shields.io/badge/Python-161b22?style=flat-square&logo=python&logoColor=3776AB" alt="Python" />
+  <img src="https://img.shields.io/badge/JavaScript-161b22?style=flat-square&logo=javascript&logoColor=F7DF1E" alt="JavaScript" />
+  <img src="https://img.shields.io/badge/TypeScript-161b22?style=flat-square&logo=typescript&logoColor=3178C6" alt="TypeScript" />
+  <img src="https://img.shields.io/badge/SQL-161b22?style=flat-square" alt="SQL" />
+  <img src="https://img.shields.io/badge/HTML-161b22?style=flat-square&logo=html5&logoColor=E34F26" alt="HTML" />
+  <img src="https://img.shields.io/badge/CSS-161b22?style=flat-square&logo=css&logoColor=663399" alt="CSS" />
+</td></tr>
+<tr><td><b>AI and ML</b></td><td>
+  <img src="https://img.shields.io/badge/PyTorch-161b22?style=flat-square&logo=pytorch&logoColor=EE4C2C" alt="PyTorch" />
+  <img src="https://img.shields.io/badge/scikit--learn-161b22?style=flat-square&logo=scikitlearn&logoColor=F7931E" alt="scikit-learn" />
+  <img src="https://img.shields.io/badge/NumPy-161b22?style=flat-square&logo=numpy&logoColor=4DABCF" alt="NumPy" />
+  <img src="https://img.shields.io/badge/SciPy-161b22?style=flat-square&logo=scipy&logoColor=8CAAE6" alt="SciPy" />
+  <img src="https://img.shields.io/badge/Matplotlib-161b22?style=flat-square" alt="Matplotlib" />
+  <img src="https://img.shields.io/badge/Ollama-161b22?style=flat-square&logo=ollama&logoColor=white" alt="Ollama" />
+</td></tr>
+<tr><td><b>Web</b></td><td>
+  <img src="https://img.shields.io/badge/React-161b22?style=flat-square&logo=react&logoColor=61DAFB" alt="React" />
+  <img src="https://img.shields.io/badge/Tailwind_CSS-161b22?style=flat-square&logo=tailwindcss&logoColor=06B6D4" alt="Tailwind CSS" />
+  <img src="https://img.shields.io/badge/three.js-161b22?style=flat-square&logo=threedotjs&logoColor=white" alt="three.js" />
+  <img src="https://img.shields.io/badge/Flask-161b22?style=flat-square&logo=flask&logoColor=3BABC3" alt="Flask" />
+  <img src="https://img.shields.io/badge/Streamlit-161b22?style=flat-square&logo=streamlit&logoColor=FF4B4B" alt="Streamlit" />
+</td></tr>
+<tr><td><b>Tools</b></td><td>
+  <img src="https://img.shields.io/badge/Git-161b22?style=flat-square&logo=git&logoColor=F05032" alt="Git" />
+  <img src="https://img.shields.io/badge/GitHub_Actions-161b22?style=flat-square&logo=githubactions&logoColor=2088FF" alt="GitHub Actions" />
+  <img src="https://img.shields.io/badge/Docker-161b22?style=flat-square&logo=docker&logoColor=2496ED" alt="Docker" />
+  <img src="https://img.shields.io/badge/PostgreSQL-161b22?style=flat-square&logo=postgresql&logoColor=4169E1" alt="PostgreSQL" />
+  <img src="https://img.shields.io/badge/SQLite-161b22?style=flat-square&logo=sqlite&logoColor=7BB7DB" alt="SQLite" />
+</td></tr>
+</table>
+
+**Also comfortable with:** diffusion models, transformers, EEG signals, prompt injection testing, ablations and significance tests.
 
 ## Projects
 
-### [Neural Maze](https://github.com/sathvikparangi907-web/neural-maze)
+**[Neural Maze](https://github.com/sathvikparangi907-web/neural-maze)**<br>
+An AI that learns to be a video game. You press a key, and the model draws the next frame of the maze itself.
 
-A 10.6M-parameter diffusion model that learns to be a first-person game, frame by frame. Over 500 frames on its own output, **89% of frames look like a real view, but only 12% show the right place.** PSNR and LPIPS could not separate it from a plain U-Net, so I built two metrics that split "looks real" from "is correct".
+**[InboxHeist](https://github.com/sathvikparangi907-web/inboxheist)**<br>
+Shows how one hidden line in an email can hijack an AI assistant, and measures which defences stop it.
 
-### [InboxHeist](https://github.com/sathvikparangi907-web/inboxheist)
+**[Neural Decoder](https://github.com/sathvikparangi907-web/neural-decoder-eeg-motor-imagery)**<br>
+Reads brain signals to tell which movement a person is imagining, even for people it has never seen. Team project, with a [3D demo](https://sathvikparangi907-web.github.io/neural-decoder-eeg-motor-imagery/).
 
-Prompt injection against an email agent, with an attacker that rewrites itself when it fails. Plain policy rules **halved successful attacks (30/40 to 15/40 runs, 8 held-out attacks)** at no cost to normal tasks. None of the defences stopped adaptive attacks that make the agent mislead its user: 10/10 got through every time.
+**[Skill Gap Analyzer](https://github.com/sathvikparangi907-web/skill-gap-analyzer)**<br>
+Pick the job you want and see which skills you're missing, drawn as a 3D bridge, with courses to fill the gaps.
 
-### [Neural Decoder](https://github.com/sathvikparangi907-web/neural-decoder-eeg-motor-imagery)
-
-Decoding imagined movement from the EEG of people the model has never seen. **3,924 parameters reach 53.6% on four classes, a tie with EEGNet**, and a version five times larger does no better. The gap between people is not a capacity problem. Team project, with a [3D walkthrough](https://sathvikparangi907-web.github.io/neural-decoder-eeg-motor-imagery/).
-
-### [Skill Gap Analyzer](https://github.com/sathvikparangi907-web/skill-gap-analyzer)
-
-The distance to a job, drawn as a suspension bridge in three.js. Skills you have become road, missing ones stay open, and each gap leads to a course. No account needed.
-
-### [Mirraura](https://github.com/Kirthan-Choudhary-A/Mirraura)
-
-A honeypot that runs untrusted files in an isolated container and explains its verdict. Merged: [similarity triage](https://github.com/Kirthan-Choudhary-A/Mirraura/pull/7), [a reviewed sample corpus](https://github.com/Kirthan-Choudhary-A/Mirraura/pull/8), [YARA rules](https://github.com/Kirthan-Choudhary-A/Mirraura/pull/9) and [verdict explanations](https://github.com/Kirthan-Choudhary-A/Mirraura/pull/10).
+**[Mirraura](https://github.com/Kirthan-Choudhary-A/Mirraura)** (contributor)<br>
+Runs suspicious files in a locked container and tells you if they're dangerous.
