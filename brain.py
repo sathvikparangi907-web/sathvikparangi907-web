@@ -8,13 +8,13 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 W, H, WEEKS, FRAME_MS = 900, 420, 20, 75
 CX, CY, SCALE, TILT = 450, 166, 166, 0.28
-# black and white: a dark grey brain, with the active areas flashing white
+# soft black and white: a smooth grey brain on pitch black, active areas in silver, nothing pure white
 BG, HALO = np.zeros(3), np.zeros(3)
-BACK, FRONT = np.array([66, 66, 66.]), np.array([80, 80, 80.])
-CORE, RING, LINE = np.array([255, 255, 255.]), np.array([255, 255, 255.]), (255, 255, 255)
+BACK, FRONT = np.array([46, 46, 46.]), np.array([54, 54, 54.])
+CORE, RING, LINE = np.array([255, 255, 255.]), np.array([255, 255, 255.]), (172, 172, 172)
 
 
-def make_brain(rng, n=170_000):
+def make_brain(rng, n=260_000):
     """Surface points, normals and brightness: a folded cerebrum, temporal lobes, cerebellum and stem."""
     def shell(k, centre, size):
         d = rng.normal(size=(k, 3))
@@ -105,7 +105,7 @@ def render(days, only=None):
         nearest = np.full(H * W, -9.)
         np.maximum.at(nearest, cell, v[:, 2])
         seen = (nz > 0) & (v[:, 2] > nearest[cell] - .12)
-        light = np.where(seen, B ** 2.2 * (.28 + .5 * np.clip(nz, 0, 1) + .9 * (1 - np.clip(nz, 0, 1)) ** 3), 0)
+        light = np.where(seen, B ** 1.15 * (.28 + .5 * np.clip(nz, 0, 1) + .9 * (1 - np.clip(nz, 0, 1)) ** 3), 0)
         colour = base * light[:, None]
         flash, core_all, ring_all = 0., np.zeros(len(P)), np.zeros(len(P))
         for i, spot in spots.items():
@@ -119,38 +119,36 @@ def render(days, only=None):
                 flash += power * np.exp(-age / 3)
         # firing replaces the blue instead of adding to it, so it keeps its own colour
         mix = np.clip(core_all + ring_all, 0, 1)[:, None]
-        fire = (core_all[:, None] * CORE + ring_all[:, None] * RING) * np.where(seen, .04 + .96 * B ** 1.5, 0)[:, None]
-        colour = colour * (1 - .85 * mix) + fire * 1.5
+        fire = (core_all[:, None] * CORE + ring_all[:, None] * RING) * np.where(seen, .1 + .9 * B, 0)[:, None]
+        colour = colour * (1 - .85 * mix) + fire * .68
         img = np.stack([np.bincount(py * W + px, colour[:, k], H * W) for k in range(3)], 1).reshape(H, W, 3)
         img *= np.minimum(1, 235 / np.maximum(img.max(2, keepdims=True), 1))  # keep the hue when points pile up
-        img = BG + halo * (1 + .5 * min(flash, 2)) + img * .4 + 1.25 * blur(img, 1.3) + .4 * blur(img, 9)
-        img = np.clip((img - 30) * 1.4, 0, 255)  # deep blacks, hard whites
+        img = BG + halo * (1 + .5 * min(flash, 2)) + img * .12 + 1.0 * blur(img, 1.35) + .25 * blur(img, 3)
+        img = 205 * (1 - np.exp(-np.maximum(img - 5, 0) / 125))  # soft highlights, and the background stays pitch black
 
         head = (f * 6 + 3) % len(line)
-        layer = Image.new("RGB", (W, H))
+        layer = Image.new("RGB", (W * 3, H * 3))  # drawn three times larger and shrunk, for smooth edges
         d = ImageDraw.Draw(layer)
-        d.line(line[:head + 1], fill=LINE, width=2, joint="curve")
+        d.line([(x * 3, y * 3) for x, y in line], fill=(62, 62, 62), width=3)
+        d.line([(x * 3, y * 3) for x, y in line[:head + 1]], fill=LINE, width=5, joint="curve")
         hx, hy = line[head]
-        d.ellipse((hx - 4, hy - 4, hx + 4, hy + 4), fill=(255, 255, 255))
-        glow = np.asarray(layer, float)
-        dim = Image.new("RGB", (W, H))
-        ImageDraw.Draw(dim).line(line, fill=(74, 74, 74), width=1)
-        img = np.maximum(img, np.asarray(dim, float)) + glow + 1.6 * blur(glow, 5)
+        d.ellipse((hx * 3 - 9, hy * 3 - 9, hx * 3 + 9, hy * 3 + 9), fill=(205, 205, 205))
+        img = np.maximum(img, np.asarray(layer.resize((W, H), Image.BOX), float))
         im = Image.fromarray(np.clip(img, 0, 255).astype("uint8"))
         d = ImageDraw.Draw(im)
         month = None
         for i, (iso, _) in enumerate(days):
             if iso[5:7] != month and (i == 0 or iso[8:] == "01") and i < n - 4:
-                d.text((xs[i * 6], H - 20), f"{date.fromisoformat(iso):%b}", font=small, fill=(190, 190, 190))
+                d.text((xs[i * 6], H - 20), f"{date.fromisoformat(iso):%b}", font=small, fill=(125, 125, 125))
             month = iso[5:7]
         active = [i for i in range(f + 1) if counts[i]]
         if active:
             i = active[-1]
             fresh = max(.45, np.exp(-(f - i) / 10))
             day = date.fromisoformat(days[i][0])
-            d.text((40, 30), str(counts[i]), font=big, fill=tuple(int(a * fresh + b * (1 - fresh)) for a, b in zip((255, 255, 255), (90, 90, 90))))
-            d.text((40, 70), f"contribution{'s' * (counts[i] != 1)}, {day.day} {day:%b}", font=small, fill=(215, 215, 215))
-        d.rounded_rectangle((0, 0, W - 1, H - 1), 9, outline=(92, 92, 92))  # the same card as the stats
+            d.text((40, 30), str(counts[i]), font=big, fill=tuple(int(a * fresh + b * (1 - fresh)) for a, b in zip((214, 214, 214), (85, 85, 85))))
+            d.text((40, 70), f"contribution{'s' * (counts[i] != 1)}, {day.day} {day:%b}", font=small, fill=(145, 145, 145))
+        d.rounded_rectangle((0, 0, W - 1, H - 1), 9, outline=(48, 48, 48))  # the same card as the stats
         im.putalpha(card)
         out.append(im)
     return out
