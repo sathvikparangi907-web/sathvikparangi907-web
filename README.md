@@ -1,6 +1,8 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="name-dark.gif" />
-  <img src="name-light.gif" width="100%" alt="Sathvik Parangi, emerging from noise like an image from a diffusion model" />
+  <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="name-dark-still.webp" />
+  <source media="(prefers-reduced-motion: reduce)" srcset="name-light-still.webp" />
+  <source media="(prefers-color-scheme: dark)" srcset="name-dark.webp" />
+  <img src="name-light.webp" width="100%" alt="Sathvik Parangi, in particles that collapse into a brainwave and form the name again" />
 </picture>
 
 ### AI engineer in the making: generative world models, agentic AI security and brain-computer interfaces
