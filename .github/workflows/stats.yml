@@ -1,4 +1,4 @@
-name: Update stats cards
+name: Update stats and brain
 on:
   schedule:
     - cron: "40 20 * * *"
@@ -8,13 +8,21 @@ permissions:
 jobs:
   update:
     runs-on: ubuntu-latest
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
-      - run: python3 stats.py
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
+      - run: pip install numpy pillow
+      - run: python3 stats.py && python3 brain.py
       - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add '*.svg'
-          git diff --cached --quiet && exit 0
-          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Update stats cards"
-          git push
+          git diff --cached --quiet || { git commit -m "Update stats cards"; git push; }
+      - name: Replace the brain on its own branch, so main stays small
+        run: |
+          git checkout --orphan output
+          git rm -rfq --cached .
+          git add -f brain.webp brain-still.webp
+          git commit -qm "Brain activity"
+          git push -f origin output

@@ -1,10 +1,7 @@
 """Draws the stats cards on the profile. GitHub Actions runs it every day; needs GITHUB_TOKEN."""
 import json, os, urllib.request
 
-import city
-
 USER = "sathvikparangi907-web"
-LEVELS = ["NONE", "FIRST_QUARTILE", "SECOND_QUARTILE", "THIRD_QUARTILE", "FOURTH_QUARTILE"]
 SKIP = {"HTML", "CSS", "Shell", "PowerShell"}  # mostly generated pages and small scripts
 THEMES = {
     "dark": dict(bg="#0d1117", line="#30363d", text="#f0f6fc", dim="#9198a1", hot="#f2cc3d", track="#2a2d1f"),
@@ -12,7 +9,7 @@ THEMES = {
 }
 QUERY = """query($u:String!){user(login:$u){
  pullRequests(states:MERGED){totalCount}
- contributionsCollection{totalCommitContributions contributionCalendar{totalContributions weeks{contributionDays{date weekday contributionCount contributionLevel}}}}
+ contributionsCollection{totalCommitContributions contributionCalendar{totalContributions weeks{contributionDays{date contributionCount}}}}
  repositories(first:100,ownerAffiliations:OWNER,isFork:false,privacy:PUBLIC){nodes{languages(first:20){edges{size node{name color}}}}}}}"""
 
 
@@ -70,7 +67,8 @@ def languages(t, langs):
                 f'<clipPath id="r"><rect x="28" y="62" width="424" height="12" rx="6"/></clipPath><g clip-path="url(#r)">{bar}</g>{key}')
 
 
-def main():
+def fetch():
+    """The user's data, and [(iso date, count)] oldest first."""
     req = urllib.request.Request("https://api.github.com/graphql", json.dumps({"query": QUERY, "variables": {"u": USER}}).encode(),
                                  {"Authorization": "bearer " + os.environ["GITHUB_TOKEN"]})
     reply = json.load(urllib.request.urlopen(req, timeout=30))
@@ -79,6 +77,12 @@ def main():
     u = reply["data"]["user"]
     c = u["contributionsCollection"]
     days = [(d["date"], d["contributionCount"]) for w in c["contributionCalendar"]["weeks"] for d in w["contributionDays"]]
+    return u, days
+
+
+def main():
+    u, days = fetch()
+    c = u["contributionsCollection"]
     current, longest = streaks(days)
     s = dict(contributions=c["contributionCalendar"]["totalContributions"], commits=c["totalCommitContributions"],
              prs=u["pullRequests"]["totalCount"], current=current, longest=longest)
@@ -90,9 +94,8 @@ def main():
                 sizes[n["name"]] = (sizes.get(n["name"], (0,))[0] + e["size"], n["color"] or "#888888")
     langs = [(n, size, colour) for n, (size, colour) in sorted(sizes.items(), key=lambda kv: -kv[1][0])[:6]]
     print(s, langs)
-    weeks = [[(d["date"], d["weekday"], LEVELS.index(d["contributionLevel"]), d["contributionCount"]) for d in w["contributionDays"]] for w in c["contributionCalendar"]["weeks"]]
     for name, t in THEMES.items():
-        for kind, svg in (("activity", activity(t, s)), ("languages", languages(t, langs)), ("city", city.draw(name, weeks))):
+        for kind, svg in (("activity", activity(t, s)), ("languages", languages(t, langs))):
             with open(f"{kind}-{name}.svg", "w", encoding="utf-8", newline="\n") as f:
                 f.write(svg)
 
