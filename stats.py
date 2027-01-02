@@ -4,10 +4,10 @@ import json, os, urllib.request
 USER = "sathvikparangi907-web"
 SKIP = {"HTML", "CSS", "Shell", "PowerShell"}  # mostly generated pages and small scripts
 THEMES = {  # black and white, like the brain; "greys" are the languages, most used first
-    "dark": dict(bg="#050505", line="#383838", text="#ffffff", dim="#a0a0a0", hot="#ffffff", track="#2a2a2a",
-                 greys=["#ffffff", "#9a9a9a", "#5c5c5c", "#c8c8c8", "#7a7a7a", "#404040"]),
-    "light": dict(bg="#ffffff", line="#d4d4d4", text="#111111", dim="#616161", hot="#111111", track="#e4e4e4",
-                  greys=["#111111", "#7a7a7a", "#b8b8b8", "#454545", "#999999", "#d6d6d6"]),
+    "dark": dict(bg="#000000", line="#5c5c5c", text="#ffffff", dim="#d0d0d0", hot="#ffffff", track="#333333",
+                 greys=["#ffffff", "#8a8a8a", "#484848", "#c4c4c4", "#686868", "#303030"]),
+    "light": dict(bg="#ffffff", line="#a3a3a3", text="#000000", dim="#404040", hot="#000000", track="#e4e4e4",
+                  greys=["#000000", "#757575", "#bdbdbd", "#454545", "#999999", "#d6d6d6"]),
 }
 QUERY = """query($u:String!){user(login:$u){
  pullRequests(states:MERGED){totalCount}
