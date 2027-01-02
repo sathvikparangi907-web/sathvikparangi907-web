@@ -8,8 +8,10 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 W, H, WEEKS, FRAME_MS = 900, 420, 20, 75
 CX, CY, SCALE, TILT = 450, 166, 166, 0.28
-BG = np.array([6, 8, 20], float)
-GOLD, PINK = np.array([255, 165, 35.]), np.array([255, 35, 120.])
+BG = np.array([13, 17, 23.])  # GitHub's own dark background, so the picture has no visible edge
+# like a brain scan: a grey brain, with the active areas glowing hot
+BACK, FRONT, HALO = np.array([70, 84, 104.]), np.array([178, 192, 210.]), np.array([18, 20, 25.])
+CORE, RING, LINE = np.array([255, 160, 30.]), np.array([255, 60, 15.]), (255, 176, 80)
 
 
 def make_brain(rng, n=90_000):
@@ -76,12 +78,12 @@ def signal(counts, rng, per_day=6):
     return y
 
 
-def render(days):
+def render(days, only=None):
     """days: [(iso date, count)], oldest first. Returns one RGB image per day."""
     rng, n = np.random.default_rng(11), len(days)
     counts, most = [c for _, c in days], max(max(c for _, c in days), 1)
     P, N, B = make_brain(rng)
-    base = np.array([60, 105, 255.]) + np.clip((P[:, 1:2] + .9) / 1.8, 0, 1) * np.array([105, -30, 0.])
+    base = BACK + np.clip((P[:, 1:2] + .9) / 1.8, 0, 1) * (FRONT - BACK)
     spots = {}
     for i, c in enumerate(counts):  # fire on the side that faces the viewer on that day
         if c:
@@ -92,9 +94,9 @@ def render(days):
     line = list(zip(xs.tolist(), ys.tolist()))
     big, small = ImageFont.load_default(34), ImageFont.load_default(14)
     gy, gx = np.mgrid[0:H, 0:W]
-    halo = np.exp(-(((gx - CX) / 300) ** 2 + ((gy - CY) / 170) ** 2))[..., None] * np.array([20, 22, 62.])
+    halo = np.exp(-(((gx - CX) / 300) ** 2 + ((gy - CY) / 170) ** 2))[..., None] * HALO
     out = []
-    for f in range(n):
+    for f in only or range(n):
         v, nz = view(P, 2 * np.pi * f / n), view(N, 2 * np.pi * f / n)[:, 2]
         px, py = (CX + v[:, 0] * SCALE).astype(int), (CY - v[:, 1] * SCALE).astype(int)
         cell = (py // 4) * W + px // 4
@@ -113,10 +115,10 @@ def render(days):
                 ring = np.exp(-((d - .075 * age) / .05) ** 2) * np.exp(-age / 5)
                 core_all, ring_all = np.maximum(core_all, core * power), np.maximum(ring_all, ring * power)
                 flash += power * np.exp(-age / 3)
-        # firing replaces the blue instead of adding to it, so it stays gold and pink
+        # firing replaces the blue instead of adding to it, so it keeps its own colour
         mix = np.clip(core_all + ring_all, 0, 1)[:, None]
-        fire = (core_all[:, None] * GOLD + ring_all[:, None] * PINK) * np.where(seen, .2 + .8 * B, .03)[:, None]
-        colour = colour * (1 - .85 * mix) + fire * 1.5
+        fire = (core_all[:, None] * CORE + ring_all[:, None] * RING) * np.where(seen, .2 + .8 * B, .03)[:, None]
+        colour = colour * (1 - .85 * mix) + fire * 1.9
         img = np.stack([np.bincount(py * W + px, colour[:, k], H * W) for k in range(3)], 1).reshape(H, W, 3)
         img *= np.minimum(1, 235 / np.maximum(img.max(2, keepdims=True), 1))  # keep the hue when points pile up
         img = BG + halo * (1 + .5 * min(flash, 2)) + img * .75 + .95 * blur(img, 2) + .75 * blur(img, 9)
@@ -124,27 +126,27 @@ def render(days):
         head = (f * 6 + 3) % len(line)
         layer = Image.new("RGB", (W, H))
         d = ImageDraw.Draw(layer)
-        d.line(line[:head + 1], fill=(110, 200, 255), width=2, joint="curve")
+        d.line(line[:head + 1], fill=LINE, width=2, joint="curve")
         hx, hy = line[head]
         d.ellipse((hx - 4, hy - 4, hx + 4, hy + 4), fill=(255, 235, 170))
         glow = np.asarray(layer, float)
         dim = Image.new("RGB", (W, H))
-        ImageDraw.Draw(dim).line(line, fill=(34, 42, 84), width=1)
+        ImageDraw.Draw(dim).line(line, fill=(42, 54, 66), width=1)
         img = np.maximum(img, np.asarray(dim, float)) + glow + 1.6 * blur(glow, 5)
         im = Image.fromarray(np.clip(img, 0, 255).astype("uint8"))
         d = ImageDraw.Draw(im)
         month = None
         for i, (iso, _) in enumerate(days):
             if iso[5:7] != month and (i == 0 or iso[8:] == "01") and i < n - 4:
-                d.text((xs[i * 6], H - 20), f"{date.fromisoformat(iso):%b}", font=small, fill=(120, 130, 175))
+                d.text((xs[i * 6], H - 20), f"{date.fromisoformat(iso):%b}", font=small, fill=(125, 140, 152))
             month = iso[5:7]
         active = [i for i in range(f + 1) if counts[i]]
         if active:
             i = active[-1]
             fresh = max(.45, np.exp(-(f - i) / 10))
             day = date.fromisoformat(days[i][0])
-            d.text((40, 30), str(counts[i]), font=big, fill=tuple(int(a * fresh + b * (1 - fresh)) for a, b in zip((255, 215, 120), (40, 46, 90))))
-            d.text((40, 70), f"contribution{'s' * (counts[i] != 1)}, {day.day} {day:%b}", font=small, fill=(150, 160, 205))
+            d.text((40, 30), str(counts[i]), font=big, fill=tuple(int(a * fresh + b * (1 - fresh)) for a, b in zip((255, 215, 120), (48, 58, 68))))
+            d.text((40, 70), f"contribution{'s' * (counts[i] != 1)}, {day.day} {day:%b}", font=small, fill=(145, 160, 172))
         out.append(im)
     return out
 
