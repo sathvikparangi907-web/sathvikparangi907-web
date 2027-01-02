@@ -8,7 +8,8 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 W, H, WEEKS, FRAME_MS = 900, 420, 20, 75
 CX, CY, SCALE, TILT = 450, 166, 166, 0.28
-FIRE, WAVE = np.full(3, 235.), np.full(3, 200.)  # soft black and white: greys on pure black
+FIRE, WAVE = np.full(3, 235.), np.full(3, 200.)  # drawn in grey, tinted at the end
+CREAM = np.array([1.05, 1, .935])  # the warm white of the profile photo, on pure black
 
 
 def make_brain(rng, n=90_000):
@@ -115,7 +116,7 @@ def render(days):
         colour = colour * (1 - .85 * mix) + fire * 1.5
         img = np.stack([np.bincount(py * W + px, colour[:, k], H * W) for k in range(3)], 1).reshape(H, W, 3)
         img *= np.minimum(1, 235 / np.maximum(img.max(2, keepdims=True), 1))
-        img = 205 * (1 - np.exp(-(.5 * img + 1.1 * blur(img, 2)) / 150))  # crisp dots, soft highlights
+        img = 205 * (1 - np.exp(-(.5 * img + 1.1 * blur(img, 2)) / 118))  # crisp dots, soft highlights
 
         head = (f * 6 + 3) % len(line)
         layer = Image.new("RGB", (W * 3, H * 3))  # drawn three times larger and shrunk, for smooth edges
@@ -142,6 +143,7 @@ def render(days):
         box, card = (0, 0, W - 1, H - 1), Image.new("L", (W, H))
         d.rounded_rectangle(box, 9, outline=(48, 48, 48))  # the same card as the stats
         ImageDraw.Draw(card).rounded_rectangle(box, 9, fill=255)
+        im = Image.fromarray(np.clip(np.asarray(im) * CREAM, 0, 255).astype("uint8"))
         im.putalpha(card)
         out.append(im)
     return out
