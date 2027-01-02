@@ -8,10 +8,10 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 W, H, WEEKS, FRAME_MS = 900, 420, 20, 75
 CX, CY, SCALE, TILT = 450, 166, 166, 0.28
-BG = np.array([13, 17, 23.])  # GitHub's own dark background, so the picture has no visible edge
-# like a brain scan: a grey brain, with the active areas glowing hot
-BACK, FRONT, HALO = np.array([70, 84, 104.]), np.array([178, 192, 210.]), np.array([18, 20, 25.])
-CORE, RING, LINE = np.array([255, 160, 30.]), np.array([255, 60, 15.]), (255, 176, 80)
+# black and white: a dark grey brain, with the active areas flashing white
+BG, HALO = np.array([3, 3, 3.]), np.array([15, 15, 15.])
+BACK, FRONT = np.array([62, 62, 62.]), np.array([104, 104, 104.])
+CORE, RING, LINE = np.array([255, 255, 255.]), np.array([225, 225, 225.]), (255, 255, 255)
 
 
 def make_brain(rng, n=90_000):
@@ -130,26 +130,26 @@ def render(days, only=None):
         d = ImageDraw.Draw(layer)
         d.line(line[:head + 1], fill=LINE, width=2, joint="curve")
         hx, hy = line[head]
-        d.ellipse((hx - 4, hy - 4, hx + 4, hy + 4), fill=(255, 235, 170))
+        d.ellipse((hx - 4, hy - 4, hx + 4, hy + 4), fill=(255, 255, 255))
         glow = np.asarray(layer, float)
         dim = Image.new("RGB", (W, H))
-        ImageDraw.Draw(dim).line(line, fill=(42, 54, 66), width=1)
+        ImageDraw.Draw(dim).line(line, fill=(52, 52, 52), width=1)
         img = np.maximum(img, np.asarray(dim, float)) + glow + 1.6 * blur(glow, 5)
         im = Image.fromarray(np.clip(img, 0, 255).astype("uint8"))
         d = ImageDraw.Draw(im)
         month = None
         for i, (iso, _) in enumerate(days):
             if iso[5:7] != month and (i == 0 or iso[8:] == "01") and i < n - 4:
-                d.text((xs[i * 6], H - 20), f"{date.fromisoformat(iso):%b}", font=small, fill=(125, 140, 152))
+                d.text((xs[i * 6], H - 20), f"{date.fromisoformat(iso):%b}", font=small, fill=(135, 135, 135))
             month = iso[5:7]
         active = [i for i in range(f + 1) if counts[i]]
         if active:
             i = active[-1]
             fresh = max(.45, np.exp(-(f - i) / 10))
             day = date.fromisoformat(days[i][0])
-            d.text((40, 30), str(counts[i]), font=big, fill=tuple(int(a * fresh + b * (1 - fresh)) for a, b in zip((255, 215, 120), (48, 58, 68))))
-            d.text((40, 70), f"contribution{'s' * (counts[i] != 1)}, {day.day} {day:%b}", font=small, fill=(145, 160, 172))
-        d.rounded_rectangle((0, 0, W - 1, H - 1), 9, outline=(48, 54, 61))  # the same card as the stats
+            d.text((40, 30), str(counts[i]), font=big, fill=tuple(int(a * fresh + b * (1 - fresh)) for a, b in zip((255, 255, 255), (60, 60, 60))))
+            d.text((40, 70), f"contribution{'s' * (counts[i] != 1)}, {day.day} {day:%b}", font=small, fill=(160, 160, 160))
+        d.rounded_rectangle((0, 0, W - 1, H - 1), 9, outline=(56, 56, 56))  # the same card as the stats
         im.putalpha(card)
         out.append(im)
     return out
