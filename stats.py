@@ -1,7 +1,7 @@
 """Draws the stats cards on the profile. GitHub Actions runs it every day; needs GITHUB_TOKEN."""
 import json, os, urllib.request
 
-import maze
+import city
 
 USER = "sathvikparangi907-web"
 LEVELS = ["NONE", "FIRST_QUARTILE", "SECOND_QUARTILE", "THIRD_QUARTILE", "FOURTH_QUARTILE"]
@@ -90,9 +90,9 @@ def main():
                 sizes[n["name"]] = (sizes.get(n["name"], (0,))[0] + e["size"], n["color"] or "#888888")
     langs = [(n, size, colour) for n, (size, colour) in sorted(sizes.items(), key=lambda kv: -kv[1][0])[:6]]
     print(s, langs)
-    weeks = [[(d["date"], d["weekday"], LEVELS.index(d["contributionLevel"])) for d in w["contributionDays"]] for w in c["contributionCalendar"]["weeks"]]
+    weeks = [[(d["date"], d["weekday"], LEVELS.index(d["contributionLevel"]), d["contributionCount"]) for d in w["contributionDays"]] for w in c["contributionCalendar"]["weeks"]]
     for name, t in THEMES.items():
-        for kind, svg in (("activity", activity(t, s)), ("languages", languages(t, langs)), ("maze", maze.draw(name, weeks))):
+        for kind, svg in (("activity", activity(t, s)), ("languages", languages(t, langs)), ("city", city.draw(name, weeks))):
             with open(f"{kind}-{name}.svg", "w", encoding="utf-8", newline="\n") as f:
                 f.write(svg)
 

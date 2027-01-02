@@ -21,8 +21,8 @@ Right now I'm teaching a diffusion model to be a video game. Open to AI/ML inter
 </p>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="maze-dark.svg" />
-  <img src="maze-light.svg" width="100%" alt="Contribution calendar as a maze, with a runner eating every active day" />
+  <source media="(prefers-color-scheme: dark)" srcset="city-dark.svg" />
+  <img src="city-light.svg" width="100%" alt="The last 20 weeks of contributions as a 3D city, one tower per active day" />
 </picture>
 
 ## Tech stack
