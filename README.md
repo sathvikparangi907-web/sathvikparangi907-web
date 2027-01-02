@@ -1,10 +1,3 @@
-<picture>
-  <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="name-dark-still.webp" />
-  <source media="(prefers-reduced-motion: reduce)" srcset="name-light-still.webp" />
-  <source media="(prefers-color-scheme: dark)" srcset="name-dark.webp" />
-  <img src="name-light.webp" width="100%" alt="Sathvik Parangi, in particles that collapse into a brainwave and form the name again" />
-</picture>
-
 ### AI engineer in the making: generative world models, agentic AI security and brain-computer interfaces
 
 I build AI end to end, from raw data and training loops to the full-stack app people click on. Then I stress-test it to find out where it breaks.
