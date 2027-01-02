@@ -6,18 +6,18 @@ Right now I'm teaching a diffusion model to be a video game. Open to AI/ML inter
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="activity-dark.svg" />
-    <img src="activity-light.svg" width="410" alt="Contributions, commits, merged pull requests and streak" />
+    <source media="(prefers-color-scheme: dark)" srcset="activity-dark.svg?v=1798867394" />
+    <img src="activity-light.svg?v=1798867394" width="410" alt="Contributions, commits, merged pull requests and streak" />
   </picture>
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="languages-dark.svg" />
-    <img src="languages-light.svg" width="410" alt="Code by language" />
+    <source media="(prefers-color-scheme: dark)" srcset="languages-dark.svg?v=1798867394" />
+    <img src="languages-light.svg?v=1798867394" width="410" alt="Code by language" />
   </picture>
 </p>
 
 <picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/sathvikparangi907-web/sathvikparangi907-web/output/brain-still.webp" />
-  <img src="https://raw.githubusercontent.com/sathvikparangi907-web/sathvikparangi907-web/output/brain.webp" width="100%" alt="A rotating brain that fires on every day with contributions, above an EEG line of the last 20 weeks" />
+  <source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/sathvikparangi907-web/sathvikparangi907-web/output/brain-still.webp?v=1798867394" />
+  <img src="https://raw.githubusercontent.com/sathvikparangi907-web/sathvikparangi907-web/output/brain.webp?v=1798867394" width="100%" alt="A rotating brain that fires on every day with contributions, above an EEG line of the last 20 weeks" />
 </picture>
 
 ## Tech stack
