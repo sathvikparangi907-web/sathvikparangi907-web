@@ -3,14 +3,16 @@ import json, os, urllib.request
 
 USER = "sathvikparangi907-web"
 SKIP = {"HTML", "CSS", "Shell", "PowerShell"}  # mostly generated pages and small scripts
-THEMES = {
-    "dark": dict(bg="#0d1117", line="#30363d", text="#f0f6fc", dim="#9198a1", hot="#f2cc3d", track="#2a2d1f"),
-    "light": dict(bg="#ffffff", line="#d1d9e0", text="#1f2328", dim="#59636e", hot="#9a6700", track="#f3ecd2"),
+THEMES = {  # black and white, like the brain; "greys" are the languages, most used first
+    "dark": dict(bg="#050505", line="#383838", text="#ffffff", dim="#a0a0a0", hot="#ffffff", track="#2a2a2a",
+                 greys=["#ffffff", "#9a9a9a", "#5c5c5c", "#c8c8c8", "#7a7a7a", "#404040"]),
+    "light": dict(bg="#ffffff", line="#d4d4d4", text="#111111", dim="#616161", hot="#111111", track="#e4e4e4",
+                  greys=["#111111", "#7a7a7a", "#b8b8b8", "#454545", "#999999", "#d6d6d6"]),
 }
 QUERY = """query($u:String!){user(login:$u){
  pullRequests(states:MERGED){totalCount}
  contributionsCollection{totalCommitContributions contributionCalendar{totalContributions weeks{contributionDays{date contributionCount}}}}
- repositories(first:100,ownerAffiliations:OWNER,isFork:false,privacy:PUBLIC){nodes{languages(first:20){edges{size node{name color}}}}}}}"""
+ repositories(first:100,ownerAffiliations:OWNER,isFork:false,privacy:PUBLIC){nodes{languages(first:20){edges{size node{name}}}}}}}"""
 
 
 def streaks(days):
@@ -53,16 +55,17 @@ def activity(t, s):
 
 
 def languages(t, langs):
-    total = sum(size for _, size, _ in langs)
+    total = sum(size for _, size in langs)
     x, bar, key = 28.0, "", ""
-    for i, (name, size, colour) in enumerate(langs):
+    for i, (name, size) in enumerate(langs):
+        colour = t["greys"][i]
         w = 424 * size / total
         bar += f'<rect x="{x:.1f}" y="62" width="{w:.1f}" height="12" fill="{colour}"/>'
         x += w
         cols = 2 if len(langs) > 3 else 1
         kx, ky = 34 + 220 * (i % cols), 116 + 34 * (i // cols)
         key += f'<circle cx="{kx}" cy="{ky - 5}" r="6" fill="{colour}"/><text x="{kx + 16}" y="{ky}" style="font-size:15px">{name} <tspan class="d">{100 * size / total:.1f}%</tspan></text>'
-    return card(t, "Code by language: " + ", ".join(n for n, _, _ in langs),
+    return card(t, "Code by language: " + ", ".join(n for n, _ in langs),
                 '<text x="28" y="42" style="font-size:18px;font-weight:600">Code by language</text>'
                 f'<clipPath id="r"><rect x="28" y="62" width="424" height="12" rx="6"/></clipPath><g clip-path="url(#r)">{bar}</g>{key}')
 
@@ -91,8 +94,8 @@ def main():
         for e in repo["languages"]["edges"]:
             n = e["node"]
             if n["name"] not in SKIP:
-                sizes[n["name"]] = (sizes.get(n["name"], (0,))[0] + e["size"], n["color"] or "#888888")
-    langs = [(n, size, colour) for n, (size, colour) in sorted(sizes.items(), key=lambda kv: -kv[1][0])[:6]]
+                sizes[n["name"]] = sizes.get(n["name"], 0) + e["size"]
+    langs = sorted(sizes.items(), key=lambda kv: -kv[1])[:6]
     print(s, langs)
     for name, t in THEMES.items():
         for kind, svg in (("activity", activity(t, s)), ("languages", languages(t, langs))):
