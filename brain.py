@@ -1,67 +1,103 @@
 """The last 20 weeks of contributions as brain activity: every active day is an EEG spike that fires a rotating brain.
 
-Writes brain.webp (one frame per day, loops without a jump) and brain-still.webp. Needs numpy and pillow."""
+The brain is a solid 3D surface, ray marched pixel by pixel. Writes brain.webp (one frame per day, loops without a jump)
+and brain-still.webp. Needs numpy and pillow."""
+from concurrent.futures import ProcessPoolExecutor
 from datetime import date
+from functools import partial
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageDraw, ImageFont
 
+S = 2  # pixels per unit, so it stays sharp on high resolution screens
 W, H, WEEKS, FRAME_MS = 900, 420, 20, 75
 CX, CY, SCALE, TILT = 450, 166, 166, 0.28
-# soft black and white: a smooth grey brain on pitch black, active areas in silver, nothing pure white
-BG, HALO = np.zeros(3), np.zeros(3)
-BACK, FRONT = np.array([46, 46, 46.]), np.array([54, 54, 54.])
-CORE, RING, LINE = np.array([255, 255, 255.]), np.array([255, 255, 255.]), (172, 172, 172)
+LINE, LINE_AHEAD, TEXT, TEXT_DIM, BORDER = 172, 62, 214, 140, 48  # greys; the background is pure black
+PARTS = [(np.array(c), np.array(r)) for c, r in [  # centre and size
+    ((0, 0, .06), (.68, .95, .64)), ((.43, .2, -.27), (.25, .52, .22)), ((-.43, .2, -.27), (.25, .52, .22)),  # cerebrum, temporal lobes
+    ((0, -.62, -.38), (.46, .32, .23)), ((0, -.3, -.6), (.11, .13, .3))]]  # cerebellum, stem
 
 
-def make_brain(rng, n=260_000):
-    """Surface points, normals and brightness: a folded cerebrum, temporal lobes, cerebellum and stem."""
-    def shell(k, centre, size):
-        d = rng.normal(size=(k, 3))
-        d /= np.linalg.norm(d, axis=1, keepdims=True)
-        normal = d / size
-        return d * size + centre, normal / np.linalg.norm(normal, axis=1, keepdims=True)
+def fold(p, i):
+    """0 at the bottom of a groove, 1 on top of a fold."""
+    if i < 3:  # the zero lines of a warped gyroid make a brain-like labyrinth
+        q = p * 17.5 + 1.5 * np.sin(p[:, [1, 2, 0]] * 5.3 + i) + .5 * np.sin(p[:, [2, 0, 1]] * 13)
+        f = np.clip(np.abs((np.sin(q) * np.cos(q[:, [1, 2, 0]])).sum(1)) / 1.15, 0, 1)
+        f = np.sqrt(f * (2 - f) + .07) / 1.035  # round tops, narrow grooves
+        return f * (1 - np.exp(-(p[:, 0] / .04) ** 2)) if i == 0 else f  # the gap between the two halves
+    return np.abs(np.sin(p[:, 2] * 42 + 3 * p[:, 0] ** 2)) ** .7 if i == 3 else np.ones(len(p))
 
-    def inside(p, centre, size):
-        return (((p - centre) / size) ** 2).sum(1) < .97
 
-    parts = [(.66, (0, 0, .06), (.68, .95, .64)), (.09, (.43, .2, -.27), (.25, .52, .22)), (.09, (-.43, .2, -.27), (.25, .52, .22)),
-             (.12, (0, -.62, -.38), (.46, .32, .23)), (.04, (0, -.3, -.6), (.11, .13, .3))]
-    parts = [(s, np.array(c, float), np.array(r, float)) for s, c, r in parts]
-    P, N, B = [], [], []
-    for i, (share, centre, size) in enumerate(parts):
-        p, nrm = shell(int(n * share), centre, size)
-        keep = ~np.any([inside(p, c, r) for j, (_, c, r) in enumerate(parts) if j != i], axis=0)
+def distance(p, want_fold=False, folds=True):
+    """Roughly how far each point is from the surface."""
+    best, groove = np.full(len(p), 9.), np.ones(len(p))
+    for i, (centre, size) in enumerate(PARTS):
+        e = (p - centre) / size
+        k = np.sqrt((e * e).sum(1)) + 1e-9
+        d = k * (k - 1) / np.sqrt(((e / size) ** 2).sum(1) + 1e-9)
+        near = d < (.02 if folds else -9)  # folds only matter close to the surface, and only go inwards
+        f = np.ones(len(p))
+        if near.any():
+            f[near] = fold(p[near], i)
+        d = d + (.062 if i < 3 else .022) * (1 - f)
         if i == 0:
-            keep &= p[:, 2] > -.34
-        p, nrm = p[keep], nrm[keep]
-        if i < 3:  # folds: the zero lines of a warped gyroid make a brain-like labyrinth
-            q = p * 13 + 1.2 * np.sin(p[:, [1, 2, 0]] * 5.3 + i)
-            g = np.abs((np.sin(q) * np.cos(q[:, [1, 2, 0]])).sum(1))
-            fold = np.clip(g / .55, 0, 1) ** 1.3
-        elif i == 3:
-            fold = .25 + .75 * np.abs(np.sin(p[:, 2] * 42 + 3 * p[:, 0] ** 2)) ** 1.5
-        else:
-            fold = np.full(len(p), .8)
-        if i == 0:  # the gap between the two halves
-            gap = np.exp(-(p[:, 0] / .045) ** 2)
-            fold = fold * (1 - gap)
-            p = p * (1 - .1 * gap[:, None])
-        P.append(p * (1 - .045 * (1 - fold[:, None])))
-        N.append(nrm)
-        B.append(.07 + .93 * fold)
-    return np.concatenate(P), np.concatenate(N), np.concatenate(B)
+            d = np.maximum(d, -.3 - p[:, 2])  # flat underneath
+        closer = d < best
+        best, groove = np.where(closer, d, best), np.where(closer, f, groove)
+    return (best, groove) if want_fold else best
 
 
-def view(p, angle):
-    """Turn around the vertical axis, then tilt. Returns right, up, towards the viewer."""
+def to_brain(a, b, w, angle):
+    """From right, up, towards the viewer, to brain coordinates."""
     c, s, ct, st = np.cos(angle), np.sin(angle), np.cos(TILT), np.sin(TILT)
-    x, y, z = p[:, 0] * c - p[:, 1] * s, p[:, 0] * s + p[:, 1] * c, p[:, 2]
-    return np.stack([x, z * ct + y * st, z * st - y * ct], 1)
+    y = b * st - w * ct
+    return np.stack([a * c + y * s, y * c - a * s, b * ct + w * st], 1)
 
 
-def blur(img, r):
-    return np.asarray(Image.fromarray(np.clip(img, 0, 255).astype("uint8")).filter(ImageFilter.GaussianBlur(r)), float)
+def march(a, b, angle):
+    """Follow rays from the viewer until they touch the brain. Returns the depth, and which rays hit."""
+    w, hit = np.full(len(a), 1.05), np.zeros(len(a), bool)
+    for folds, step, close in ((False, .9, .002), (True, .5, .0006)):  # first the smooth outer shape, which is quick
+        active, hit = np.flatnonzero(hit) if folds else np.arange(len(a)), np.zeros(len(a), bool)
+        for _ in range(110):
+            d = distance(to_brain(a[active], b[active], w[active], angle), folds=folds)
+            w[active] -= np.maximum(d * step, .0003)
+            hit[active[d < close]] = True
+            active = active[(d >= close) & (w[active] > -1.1)]
+            if not len(active):
+                break
+    for _ in range(7):  # settle exactly on the surface
+        w[hit] -= distance(to_brain(a[hit], b[hit], w[hit], angle)) * .4
+    return w, hit
+
+
+def draw_brain(f, n, spots):
+    """Grey values of the brain on day f."""
+    angle = 2 * np.pi * f / n
+    gy, gx = np.mgrid[0:330 * S, (CX - 175) * S:(CX + 175) * S]
+    a, b = ((gx.ravel() + .5) / S - CX) / SCALE, (CY - (gy.ravel() + .5) / S) / SCALE
+    w, hit = march(a, b, angle)
+    a, b, w = a[hit], b[hit], w[hit]
+    p = to_brain(a, b, w, angle)
+    here, groove = distance(p, True)
+    eps = .005
+    normal = np.stack([distance(to_brain(a + eps, b, w, angle)) - here, distance(to_brain(a, b + eps, w, angle)) - here,
+                       distance(to_brain(a, b, w + eps, angle)) - here], 1)
+    normal /= np.linalg.norm(normal, axis=1, keepdims=True) + 1e-9
+    key = np.clip(normal @ (np.array([-.45, .62, .64])), 0, 1)
+    fill = np.clip(normal @ (np.array([.75, -.1, .65])), 0, 1)
+    rim = (1 - np.clip(normal[:, 2], 0, 1)) ** 3
+    shade = (.1 + .8 * key ** 1.25 + .14 * fill + .5 * rim) * (.03 + .97 * np.clip(groove * 1.15 - .12, 0, 1) ** 1.3)
+    fire = np.zeros(len(p))
+    for day, (spot, power) in spots.items():
+        age = (f - day) % n
+        if age < 16:
+            d = np.linalg.norm(p - spot, axis=1)
+            fire = np.maximum(fire, power * np.maximum(np.exp(-(d / (.17 + .12 * power)) ** 2) * np.exp(-age / 3.5), .95 * np.exp(-((d - .075 * age) / .05) ** 2) * np.exp(-age / 5)))
+    grey = 165 * shade * (1 + 2.1 * fire) + 80 * fire * groove ** 2
+    out = np.zeros(gx.size)
+    out[hit] = 210 * (1 - np.exp(-grey / 150))
+    return out.reshape(gx.shape)
 
 
 def signal(counts, rng, per_day=6):
@@ -78,88 +114,61 @@ def signal(counts, rng, per_day=6):
     return y
 
 
+def draw_frame(f, days, spots, wave):
+    n, counts = len(days), [c for _, c in days]
+    img = np.zeros((H * S, W * S))
+    img[:330 * S, (CX - 175) * S:(CX + 175) * S] = draw_brain(f, n, spots)
+    xs, top = np.linspace(40, W - 40, len(wave)), 295
+    line = [(x * S * 2, (366 - y - top) * S * 2) for x, y in zip(xs, wave)]
+    strip = Image.new("L", (W * S * 2, 105 * S * 2))  # twice as large, then shrunk, for smooth edges
+    d = ImageDraw.Draw(strip)
+    head = (f * 6 + 3) % len(line)
+    d.line(line, fill=LINE_AHEAD, width=3)
+    d.line(line[:head + 1], fill=LINE, width=6, joint="curve")
+    (x, y), r = line[head], 6 * S
+    d.ellipse((x - r, y - r, x + r, y + r), fill=205)
+    part = img[top * S:(top + 105) * S]
+    np.maximum(part, np.asarray(strip.resize((W * S, 105 * S), Image.BOX), float), out=part)
+    im = Image.fromarray(img.astype("uint8"))
+    d = ImageDraw.Draw(im)
+    big, small = ImageFont.load_default(34 * S), ImageFont.load_default(14 * S)
+    month = None
+    for i, (iso, _) in enumerate(days):
+        if iso[5:7] != month and (i == 0 or iso[8:] == "01") and i < n - 4:
+            d.text((xs[i * 6] * S, (H - 24) * S), f"{date.fromisoformat(iso):%b}", font=small, fill=TEXT_DIM)
+        month = iso[5:7]
+    active = [i for i in range(f + 1) if counts[i]]
+    if active:
+        i = active[-1]
+        fresh, day = max(.45, np.exp(-(f - i) / 10)), date.fromisoformat(days[i][0])
+        d.text((40 * S, 30 * S), str(counts[i]), font=big, fill=int(TEXT * fresh + 85 * (1 - fresh)))
+        d.text((40 * S, 70 * S), f"contribution{'s' * (counts[i] != 1)}, {day.day} {day:%b}", font=small, fill=TEXT_DIM)
+    box, card = (0, 0, W * S - 1, H * S - 1), Image.new("L", im.size)
+    d.rounded_rectangle(box, 9 * S, outline=BORDER, width=S)  # the same card as the stats
+    ImageDraw.Draw(card).rounded_rectangle(box, 9 * S, fill=255)
+    return Image.merge("RGBA", (im, im, im, card))
+
+
 def render(days, only=None):
-    """days: [(iso date, count)], oldest first. Returns one RGB image per day."""
+    """days: [(iso date, count)], oldest first. Returns one image per day."""
     rng, n = np.random.default_rng(11), len(days)
-    counts, most = [c for _, c in days], max(max(c for _, c in days), 1)
-    P, N, B = make_brain(rng)
-    base = BACK + np.clip((P[:, 1:2] + .9) / 1.8, 0, 1) * (FRONT - BACK)
-    spots = {}
+    counts = [c for _, c in days]
+    most, spots = max(max(counts), 1), {}
     for i, c in enumerate(counts):  # fire on the side that faces the viewer on that day
         if c:
-            facing = np.flatnonzero((view(N, 2 * np.pi * i / n)[:, 2] > .72) & (B > .6))
-            spots[i] = P[rng.choice(facing)]
-    wave, x0, x1, base_y = signal(counts, rng), 40, W - 40, 366
-    xs, ys = np.linspace(x0, x1, len(wave)), base_y - wave
-    line = list(zip(xs.tolist(), ys.tolist()))
-    big, small = ImageFont.load_default(34), ImageFont.load_default(14)
-    gy, gx = np.mgrid[0:H, 0:W]
-    halo = np.exp(-(((gx - CX) / 300) ** 2 + ((gy - CY) / 170) ** 2))[..., None] * HALO
-    card = Image.new("L", (W, H))
-    ImageDraw.Draw(card).rounded_rectangle((0, 0, W - 1, H - 1), 9, fill=255)
-    out = []
-    for f in only or range(n):
-        v, nz = view(P, 2 * np.pi * f / n), view(N, 2 * np.pi * f / n)[:, 2]
-        px, py = (CX + v[:, 0] * SCALE).astype(int), (CY - v[:, 1] * SCALE).astype(int)
-        cell = (py // 4) * W + px // 4
-        nearest = np.full(H * W, -9.)
-        np.maximum.at(nearest, cell, v[:, 2])
-        seen = (nz > 0) & (v[:, 2] > nearest[cell] - .12)
-        light = np.where(seen, B ** 1.15 * (.28 + .5 * np.clip(nz, 0, 1) + .9 * (1 - np.clip(nz, 0, 1)) ** 3), 0)
-        colour = base * light[:, None]
-        flash, core_all, ring_all = 0., np.zeros(len(P)), np.zeros(len(P))
-        for i, spot in spots.items():
-            age = (f - i) % n
-            if age < 16:
-                power = .4 + .6 * (counts[i] / most) ** .5
-                d = np.linalg.norm(P - spot, axis=1)
-                core = np.exp(-(d / (.15 + .12 * power)) ** 2) * np.exp(-age / 3.5)
-                ring = np.exp(-((d - .075 * age) / .05) ** 2) * np.exp(-age / 5)
-                core_all, ring_all = np.maximum(core_all, core * power), np.maximum(ring_all, ring * power)
-                flash += power * np.exp(-age / 3)
-        # firing replaces the blue instead of adding to it, so it keeps its own colour
-        mix = np.clip(core_all + ring_all, 0, 1)[:, None]
-        fire = (core_all[:, None] * CORE + ring_all[:, None] * RING) * np.where(seen, .1 + .9 * B, 0)[:, None]
-        colour = colour * (1 - .85 * mix) + fire * .68
-        img = np.stack([np.bincount(py * W + px, colour[:, k], H * W) for k in range(3)], 1).reshape(H, W, 3)
-        img *= np.minimum(1, 235 / np.maximum(img.max(2, keepdims=True), 1))  # keep the hue when points pile up
-        img = BG + halo * (1 + .5 * min(flash, 2)) + img * .12 + 1.0 * blur(img, 1.35) + .25 * blur(img, 3)
-        img = 205 * (1 - np.exp(-np.maximum(img - 5, 0) / 125))  # soft highlights, and the background stays pitch black
-
-        head = (f * 6 + 3) % len(line)
-        layer = Image.new("RGB", (W * 3, H * 3))  # drawn three times larger and shrunk, for smooth edges
-        d = ImageDraw.Draw(layer)
-        d.line([(x * 3, y * 3) for x, y in line], fill=(62, 62, 62), width=3)
-        d.line([(x * 3, y * 3) for x, y in line[:head + 1]], fill=LINE, width=5, joint="curve")
-        hx, hy = line[head]
-        d.ellipse((hx * 3 - 9, hy * 3 - 9, hx * 3 + 9, hy * 3 + 9), fill=(205, 205, 205))
-        img = np.maximum(img, np.asarray(layer.resize((W, H), Image.BOX), float))
-        im = Image.fromarray(np.clip(img, 0, 255).astype("uint8"))
-        d = ImageDraw.Draw(im)
-        month = None
-        for i, (iso, _) in enumerate(days):
-            if iso[5:7] != month and (i == 0 or iso[8:] == "01") and i < n - 4:
-                d.text((xs[i * 6], H - 20), f"{date.fromisoformat(iso):%b}", font=small, fill=(125, 125, 125))
-            month = iso[5:7]
-        active = [i for i in range(f + 1) if counts[i]]
-        if active:
-            i = active[-1]
-            fresh = max(.45, np.exp(-(f - i) / 10))
-            day = date.fromisoformat(days[i][0])
-            d.text((40, 30), str(counts[i]), font=big, fill=tuple(int(a * fresh + b * (1 - fresh)) for a, b in zip((214, 214, 214), (85, 85, 85))))
-            d.text((40, 70), f"contribution{'s' * (counts[i] != 1)}, {day.day} {day:%b}", font=small, fill=(145, 145, 145))
-        d.rounded_rectangle((0, 0, W - 1, H - 1), 9, outline=(48, 48, 48))  # the same card as the stats
-        im.putalpha(card)
-        out.append(im)
-    return out
+            a, b = rng.uniform(-.42, .42, 1), rng.uniform(-.05, .42, 1)
+            w, _ = march(a, b, 2 * np.pi * i / n)
+            spots[i] = to_brain(a, b, w, 2 * np.pi * i / n)[0], .4 + .6 * (c / most) ** .5
+    job = partial(draw_frame, days=days, spots=spots, wave=signal(counts, rng))
+    with ProcessPoolExecutor(4) as pool:
+        return list(pool.map(job, only or range(n)))
 
 
 def save(days):
     days = days[-WEEKS * 7:]
     frames = render(days)
-    frames[0].save("brain.webp", save_all=True, append_images=frames[1:], duration=FRAME_MS, loop=0, quality=62, method=4)
-    frames[max(range(len(days)), key=lambda i: days[i][1])].save("brain-still.webp", quality=88)
-    return frames
+    frames[0].save("brain.webp", save_all=True, append_images=frames[1:], duration=FRAME_MS, loop=0, quality=72, method=3)
+    frames[max(range(len(days)), key=lambda i: days[i][1])].save("brain-still.webp", quality=90)
 
 
 if __name__ == "__main__":
