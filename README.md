@@ -21,8 +21,8 @@ Right now I'm teaching a diffusion model to be a video game. Open to AI/ML inter
 </p>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="city-dark.svg" />
-  <img src="city-light.svg" width="100%" alt="The last 20 weeks of contributions as a 3D city, one tower per active day" />
+  <source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/sathvikparangi907-web/sathvikparangi907-web/output/brain-still.webp" />
+  <img src="https://raw.githubusercontent.com/sathvikparangi907-web/sathvikparangi907-web/output/brain.webp" width="100%" alt="A rotating brain that fires on every day with contributions, above an EEG line of the last 20 weeks" />
 </picture>
 
 ## Tech stack
