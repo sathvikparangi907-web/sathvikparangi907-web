@@ -95,6 +95,8 @@ def render(days, only=None):
     big, small = ImageFont.load_default(34), ImageFont.load_default(14)
     gy, gx = np.mgrid[0:H, 0:W]
     halo = np.exp(-(((gx - CX) / 300) ** 2 + ((gy - CY) / 170) ** 2))[..., None] * HALO
+    card = Image.new("L", (W, H))
+    ImageDraw.Draw(card).rounded_rectangle((0, 0, W - 1, H - 1), 9, fill=255)
     out = []
     for f in only or range(n):
         v, nz = view(P, 2 * np.pi * f / n), view(N, 2 * np.pi * f / n)[:, 2]
@@ -147,6 +149,8 @@ def render(days, only=None):
             day = date.fromisoformat(days[i][0])
             d.text((40, 30), str(counts[i]), font=big, fill=tuple(int(a * fresh + b * (1 - fresh)) for a, b in zip((255, 215, 120), (48, 58, 68))))
             d.text((40, 70), f"contribution{'s' * (counts[i] != 1)}, {day.day} {day:%b}", font=small, fill=(145, 160, 172))
+        d.rounded_rectangle((0, 0, W - 1, H - 1), 9, outline=(48, 54, 61))  # the same card as the stats
+        im.putalpha(card)
         out.append(im)
     return out
 
